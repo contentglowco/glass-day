@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glass Day</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:16px -apple-system,'Segoe UI',sans-serif;color:#fff;background:#050507;padding:32px 16px 110px;overflow-x:hidden}
+.blob{position:fixed;width:45vmax;height:45vmax;border-radius:50%;filter:blur(90px);opacity:.35;z-index:-1;animation:float 18s ease-in-out infinite alternate}
+@keyframes float{to{transform:translate(12vw,10vh) scale(1.15)}}
+@media(prefers-reduced-motion:reduce){.blob{animation:none}}
+main{max-width:920px;margin:auto}header{margin-bottom:24px}h1{font-size:64px;margin:0;font-variant-numeric:tabular-nums}header p,.muted{color:#ffffff8c;margin:4px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.glass{background:linear-gradient(145deg,#ffffff1c,#ffffff08);border:1px solid #ffffff24;border-radius:30px;backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 1px #ffffff38,0 24px 60px #0009}
+section{padding:22px}h2{margin:0 0 14px;font-size:18px}
+button,input,textarea{font:inherit;color:#fff;border:1px solid #ffffff26;background:#ffffff14;border-radius:16px;padding:10px 14px}
+button{cursor:pointer;transition:transform .15s,background .2s}button:hover{background:#ffffff26}button:active{transform:scale(.95)}
+button.on{background:#fff;color:#000}
+form,.row{display:flex;gap:8px;flex-wrap:wrap}form input{flex:1;min-width:0}
+ul{list-style:none;padding:0;margin:14px 0 0}li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff14}
+li span{flex:1;overflow-wrap:anywhere}li.done span{opacity:.4;text-decoration:line-through}li input{width:22px;height:22px;accent-color:#32d74b}li button{padding:4px 10px}
+.ring{position:relative;width:210px;margin:0 auto 16px}.ring svg{display:block;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:44px;font-variant-numeric:tabular-nums}
+.center{justify-content:center}textarea{width:100%;height:170px;resize:vertical}
+progress{width:100%;height:8px;accent-color:#32d74b}
+nav{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:10px;white-space:nowrap}
+</style>
+<div class="blob" style="background:#3a5bff;top:-15vmax;left:-10vmax"></div>
+<div class="blob" style="background:#b03aff;bottom:-20vmax;right:-10vmax;animation-delay:-9s"></div>
+<main>
+<header><h1 id="clock"></h1><p id="date"></p></header>
+<div class="grid">
+<section class="glass" id="tasks"><h2>Задачи на сегодня</h2>
+<form id="add"><input id="text" placeholder="Что нужно сделать?" aria-label="Новая задача" required maxlength="120"><button>Добавить</button></form>
+<ul id="list"></ul><p class="muted" id="count"></p><progress id="bar" max="1" value="0"></progress></section>
+<section class="glass" id="focus"><h2>Фокус</h2>
+<div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff1a" stroke-width="7"/><circle id="arc" cx="50" cy="50" r="44" fill="none" stroke="#64d2ff" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="100"/></svg><b id="time" aria-live="off"></b></div>
+<div class="row center" id="modes"><button data-m="25" class="on">25 мин</button><button data-m="50">50 мин</button><button data-m="5">Перерыв</button></div>
+<div class="row center" style="margin-top:10px"><button id="start">Старт</button><button id="reset">Сброс</button></div></section>
+<section class="glass" id="notes"><h2>Заметки</h2><textarea id="note" placeholder="Мысли, идеи, ссылки..." aria-label="Заметки"></textarea></section>
+<section class="glass" id="sound"><h2>Звуки для концентрации</h2><p class="muted">Создаются прямо в браузере</p>
+<div class="row" id="sounds"><button data-s="rain">Дождь</button><button data-s="ocean">Волны</button><button data-s="deep">Глубокий шум</button></div>
+<p><label class="muted">Громкость <input type="range" id="vol" min="0" max="1" step="0.05" value="0.4"></label></p></section>
+</div></main>
+<nav class="glass"><button data-go="tasks">Задачи</button><button data-go="focus">Фокус</button><button data-go="notes">Заметки</button><button data-go="sound">Звуки</button></nav>
+<script>
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('glassday-'+k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem('glassday-'+k,JSON.stringify(v))}catch(e){}};
+function clock(){const n=new Date();$('clock').textContent=n.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'});$('date').textContent=n.toLocaleDateString('ru',{weekday:'long',day:'numeric',month:'long'})}
+clock();setInterval(clock,1000);
+let tasks=load('tasks',[]);
+function draw(){
+  $('list').replaceChildren(...tasks.map((t,i)=>{const li=document.createElement('li'),c=document.createElement('input'),s=document.createElement('span'),d=document.createElement('button');
+    c.type='checkbox';c.checked=t.done;c.setAttribute('aria-label',t.text);s.textContent=t.text;d.textContent='×';d.setAttribute('aria-label','Удалить');li.className=t.done?'done':'';
+    c.onchange=()=>{t.done=c.checked;draw()};d.onclick=()=>{tasks.splice(i,1);draw()};li.append(c,s,d);return li}));
+  const done=tasks.filter(t=>t.done).length;$('count').textContent=tasks.length?`Готово ${done} из ${tasks.length}`:'Пока пусто';$('bar').value=tasks.length?done/tasks.length:0;save('tasks',tasks)}
+$('add').onsubmit=e=>{e.preventDefault();const v=$('text').value.trim();if(v){tasks.push({text:v,done:false});$('text').value='';draw()}};
+draw();
+let total=1500,left=total,end=0,timer=null;
+function paint(){const s=Math.ceil(left);$('time').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');$('arc').style.strokeDashoffset=100*(1-left/total);document.title=timer?$('time').textContent+' · Glass Day':'Glass Day'}
+function stop(){clearInterval(timer);timer=null;$('start').textContent='Старт'}
+$('start').onclick=()=>{if(timer){stop();paint();return}if(left<=0)left=total;end=Date.now()+left*1000;$('start').textContent='Пауза';
+  timer=setInterval(()=>{left=Math.max(0,(end-Date.now())/1000);if(!left){stop();beep()}paint()},250);paint()};
+$('reset').onclick=()=>{stop();left=total;paint()};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{stop();total=left=b.dataset.m*60;document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b));paint()});
+paint();
+$('note').value=load('note','');$('note').oninput=()=>save('note',$('note').value);
+let ctx,src,lfo,gain,current;
+const audio=()=>{ctx??=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();return ctx};
+function beep(){const a=audio(),o=a.createOscillator(),g=a.createGain();o.frequency.value=660;g.gain.setValueAtTime(.3,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+1.5);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+1.5)}
+function silence(){src?.stop();lfo?.stop();gain?.disconnect();src=lfo=gain=null}
+function play(kind){
+  const a=audio(),buf=a.createBuffer(1,a.sampleRate*4,a.sampleRate),d=buf.getChannelData(0);let last=0;
+  for(let i=0;i<d.length;i++){const w=Math.random()*2-1;last=(last+.02*w)/1.02;d[i]=kind==='rain'?w*.25:last*3}
+  src=a.createBufferSource();src.buffer=buf;src.loop=true;const f=a.createBiquadFilter();f.frequency.value={rain:2500,ocean:600,deep:250}[kind];
+  const swell=a.createGain();gain=a.createGain();gain.gain.value=+$('vol').value;src.connect(f).connect(swell).connect(gain).connect(a.destination);
+  if(kind==='ocean'){lfo=a.createOscillator();const depth=a.createGain();lfo.frequency.value=.12;depth.gain.value=.7;lfo.connect(depth).connect(swell.gain);lfo.start()}
+  src.start()}
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s;silence();current=current===k?null:k;if(current)play(current);document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x.dataset.s===current))});
+$('vol').oninput=()=>{if(gain)gain.gain.value=+$('vol').value};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>$(b.dataset.go).scrollIntoView({behavior:'smooth',block:'center'}));
+</script></html>
